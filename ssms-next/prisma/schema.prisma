@@ -1,0 +1,314 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String       @id @default(cuid())
+  enterCd      String       @map("enter_cd")
+  sabun        String
+  password     String
+  name         String
+  orgCd        String?      @map("org_cd")
+  orgNm        String?      @map("org_nm")
+  mailId       String?      @map("mail_id")
+  jikweeNm     String?      @map("jikwee_nm")
+  handPhone    String?      @map("hand_phone")
+  useYn        String       @default("Y") @map("use_yn")
+  roleCd       String       @default("USER") @map("role_cd")
+  note         String?
+  refreshToken String?      @map("refresh_token")
+  createdAt    DateTime     @default(now()) @map("created_at")
+  updatedAt    DateTime     @updatedAt @map("updated_at")
+  createdBy    String?      @map("created_by")
+  attendances  Attendance[]
+  outManages   OutManage[]
+  auditLogs    AuditLog[]
+
+  @@unique([enterCd, sabun])
+  @@index([enterCd])
+  @@index([orgCd])
+  @@map("users")
+}
+
+model UserApproval {
+  id         String   @id @default(cuid())
+  enterCd    String   @map("enter_cd")
+  sabun      String
+  name       String
+  orgCd      String?  @map("org_cd")
+  roleCd     String   @default("USER") @map("role_cd")
+  status     String   @default("PENDING")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+  reviewedBy String?  @map("reviewed_by")
+
+  @@map("user_approvals")
+}
+
+model Menu {
+  id        String  @id @default(cuid())
+  enterCd   String  @map("enter_cd")
+  menuCd    String  @map("menu_cd")
+  menuNm    String  @map("menu_nm")
+  menuPath  String? @map("menu_path")
+  parentCd  String? @map("parent_cd")
+  menuIcon  String? @map("menu_icon")
+  sortOrder Int     @default(0) @map("sort_order")
+  useYn     String  @default("Y") @map("use_yn")
+
+  @@unique([enterCd, menuCd])
+  @@map("menus")
+}
+
+model Code {
+  id        String  @id @default(cuid())
+  enterCd   String  @map("enter_cd")
+  groupCd   String  @map("group_cd")
+  groupNm   String? @map("group_nm")
+  codeCd    String  @map("code_cd")
+  codeNm    String  @map("code_nm")
+  sortOrder Int     @default(0) @map("sort_order")
+  useYn     String  @default("Y") @map("use_yn")
+  note      String?
+
+  @@unique([enterCd, groupCd, codeCd])
+  @@map("codes")
+}
+
+model Organization {
+  id        String  @id @default(cuid())
+  enterCd   String  @map("enter_cd")
+  orgCd     String  @map("org_cd")
+  orgNm     String  @map("org_nm")
+  parentCd  String? @map("parent_cd")
+  sortOrder Int     @default(0) @map("sort_order")
+  useYn     String  @default("Y") @map("use_yn")
+
+  @@unique([enterCd, orgCd])
+  @@map("organizations")
+}
+
+model QuickMenu {
+  id        String @id @default(cuid())
+  enterCd   String @map("enter_cd")
+  sabun     String
+  menuCd    String @map("menu_cd")
+  sortOrder Int    @default(0) @map("sort_order")
+
+  @@unique([enterCd, sabun, menuCd])
+  @@map("quick_menus")
+}
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  enterCd     String   @map("enter_cd")
+  userId      String   @map("user_id")
+  action      String
+  resource    String
+  resourceIds String[] @map("resource_ids")
+  details     Json?
+  ipAddress   String?  @map("ip_address")
+  userAgent   String?  @map("user_agent")
+  createdAt   DateTime @default(now()) @map("created_at")
+  user        User     @relation(fields: [userId], references: [id])
+
+  @@index([enterCd, createdAt])
+  @@index([userId])
+  @@index([resource])
+  @@map("audit_logs")
+}
+
+model Employee {
+  id         String    @id @default(cuid())
+  enterCd    String    @map("enter_cd")
+  employeeId String    @map("employee_id")
+  name       String
+  orgCd      String?   @map("org_cd")
+  orgNm      String?   @map("org_nm")
+  jikweeNm   String?   @map("jikwee_nm")
+  status     String    @default("ACTIVE")
+  joinDate   DateTime? @map("join_date")
+  leaveDate  DateTime? @map("leave_date")
+  phone      String?
+  email      String?
+  companyId  String?   @map("company_id")
+  note       String?
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+  company    Company?  @relation(fields: [companyId], references: [id])
+
+  @@unique([enterCd, employeeId])
+  @@index([enterCd, status])
+  @@index([orgCd])
+  @@index([companyId])
+  @@map("employees")
+}
+
+model Attendance {
+  id        String   @id @default(cuid())
+  enterCd   String   @map("enter_cd")
+  sabun     String
+  sdate     DateTime
+  gntCd     String   @map("gnt_cd")
+  gntNm     String?  @map("gnt_nm")
+  startTime String?  @map("start_time")
+  endTime   String?  @map("end_time")
+  note      String?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  user      User     @relation(fields: [enterCd, sabun], references: [enterCd, sabun])
+
+  @@unique([enterCd, sabun, sdate, gntCd])
+  @@index([enterCd, sdate])
+  @@map("attendances")
+}
+
+model Company {
+  id        String           @id @default(cuid())
+  enterCd   String           @map("enter_cd")
+  companyCd String           @map("company_cd")
+  companyNm String           @map("company_nm")
+  bizNo     String?          @map("biz_no")
+  ceoNm     String?          @map("ceo_nm")
+  address   String?
+  phone     String?
+  useYn     String           @default("Y") @map("use_yn")
+  note      String?
+  createdAt DateTime         @default(now()) @map("created_at")
+  updatedAt DateTime         @updatedAt @map("updated_at")
+  employees Employee[]
+  visits    CompanyVisit[]
+  managers  ManagerMapping[]
+
+  @@unique([enterCd, companyCd])
+  @@map("companies")
+}
+
+model CompanyVisit {
+  id           String   @id @default(cuid())
+  enterCd      String   @map("enter_cd")
+  companyId    String   @map("company_id")
+  visitDate    DateTime @map("visit_date")
+  visitorSabun String   @map("visitor_sabun")
+  purpose      String?
+  result       String?
+  note         String?
+  createdAt    DateTime @default(now()) @map("created_at")
+  company      Company  @relation(fields: [companyId], references: [id])
+
+  @@index([enterCd, visitDate])
+  @@map("company_visits")
+}
+
+model ManagerMapping {
+  id           String    @id @default(cuid())
+  enterCd      String    @map("enter_cd")
+  managerSabun String    @map("manager_sabun")
+  companyId    String    @map("company_id")
+  startDate    DateTime? @map("start_date")
+  endDate      DateTime? @map("end_date")
+  company      Company   @relation(fields: [companyId], references: [id])
+
+  @@unique([enterCd, managerSabun, companyId])
+  @@map("manager_mappings")
+}
+
+model OutManage {
+  id        String   @id @default(cuid())
+  enterCd   String   @map("enter_cd")
+  sabun     String
+  outType   String   @map("out_type")
+  startDate DateTime @map("start_date")
+  endDate   DateTime @map("end_date")
+  reason    String?
+  status    String   @default("PENDING")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  user      User     @relation(fields: [enterCd, sabun], references: [enterCd, sabun])
+
+  @@index([enterCd, startDate])
+  @@map("out_manages")
+}
+
+model Infrastructure {
+  id            String    @id @default(cuid())
+  enterCd       String    @map("enter_cd")
+  companyCd     String?   @map("company_cd")
+  infraType     String    @map("infra_type")
+  infraName     String    @map("infra_name")
+  specification String?
+  ipAddress     String?   @map("ip_address")
+  location      String?
+  manager       String?
+  status        String    @default("ACTIVE")
+  purchaseDate  DateTime? @map("purchase_date")
+  expireDate    DateTime? @map("expire_date")
+  note          String?
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  @@index([enterCd, infraType])
+  @@map("infrastructures")
+}
+
+model DevelopStaff {
+  id          String    @id @default(cuid())
+  enterCd     String    @map("enter_cd")
+  staffNo     String    @map("staff_no")
+  companyNm   String?   @map("company_nm")
+  projectNm   String?   @map("project_nm")
+  personnelNm String?   @map("personnel_nm")
+  startDate   DateTime? @map("start_date")
+  endDate     DateTime? @map("end_date")
+  unitPrice   Int?      @map("unit_price")
+  note        String?
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  @@unique([enterCd, staffNo])
+  @@map("develop_staffs")
+}
+
+model BulkJob {
+  id             String    @id @default(cuid())
+  enterCd        String    @map("enter_cd")
+  jobType        String    @map("job_type")
+  status         String    @default("QUEUED")
+  targetIds      String[]  @map("target_ids")
+  totalCount     Int       @map("total_count")
+  processedCount Int       @default(0) @map("processed_count")
+  failedCount    Int       @default(0) @map("failed_count")
+  failedIds      String[]  @default([]) @map("failed_ids")
+  params         Json?
+  result         Json?
+  error          String?
+  createdBy      String    @map("created_by")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  completedAt    DateTime? @map("completed_at")
+
+  @@index([enterCd, status])
+  @@index([createdBy])
+  @@map("bulk_jobs")
+}
+
+model FileUpload {
+  id           String   @id @default(cuid())
+  enterCd      String   @map("enter_cd")
+  originalName String   @map("original_name")
+  storedName   String   @map("stored_name")
+  filePath     String   @map("file_path")
+  fileSize     Int      @map("file_size")
+  mimeType     String?  @map("mime_type")
+  relatedTable String?  @map("related_table")
+  relatedId    String?  @map("related_id")
+  uploadedBy   String   @map("uploaded_by")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@index([relatedTable, relatedId])
+  @@map("file_uploads")
+}
